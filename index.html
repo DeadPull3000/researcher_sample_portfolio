@@ -201,7 +201,13 @@
                 <div class="contact-wrapper">
                     <p class="contact-text">Currently open for research collaborations, speaking engagements, or discussions regarding digital epistemic dynamics.</p>
                     
-                    <form class="minimal-form" action="#" method="POST">
+                    <form class="minimal-form" id="portfolio-form" method="POST">
+                        <!-- Replace the value below with your actual Web3Forms Access Key -->
+                        <input type="hidden" name="access_key" value="6f2ff450-aac9-441e-a7d9-b89a02af709d">
+                        
+                        <!-- Spam Honeypot (Invisible to humans, blocks bot spam) -->
+                        <input type="checkbox" name="botcheck" class="hidden" style="display: none;">
+
                         <div class="form-group">
                             <input type="text" id="name" name="name" placeholder="Your Name" required>
                         </div>
@@ -211,7 +217,11 @@
                         <div class="form-group">
                             <textarea id="message" name="message" placeholder="Your Message" rows="4" required></textarea>
                         </div>
-                        <button type="submit" class="btn-submit">Send Message</button>
+                        
+                        <!-- This div will display the clean, modern success/error message -->
+                        <div id="form-result" style="font-family: var(--font-body); font-size: 0.95rem; display: none; margin-top: 1rem;"></div>
+                        
+                        <button type="submit" class="btn-submit" id="submit-btn">Send Message</button>
                     </form>
                 </div>
 
@@ -279,6 +289,61 @@
         const wrapper = button.nextElementSibling;
         wrapper.classList.toggle('open');
     }
+
+    const form = document.getElementById('portfolio-form');
+    const result = document.getElementById('form-result');
+    const submitBtn = document.getElementById('submit-btn');
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Disable the button and show a "Sending..." state
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Sending...";
+        result.style.display = "block";
+        result.style.color = "var(--text-right)";
+        result.innerHTML = "Processing your message...";
+
+        const formData = new FormData(form);
+        const object = Object.fromEntries(formData);
+        const json = JSON.stringify(object);
+
+        // Send the data to Web3Forms API in the background
+        fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: json
+            })
+            .then(async (response) => {
+                let json = await response.json();
+                if (response.status == 200) {
+                    // Success: Color shifts to cobalt blue, displays clean thank you
+                    result.style.color = "var(--accent-blue)";
+                    result.innerHTML = "Message sent successfully. Thank you, Siddhant will be in touch.";
+                    form.reset();
+                } else {
+                    console.log(response);
+                    result.style.color = "red";
+                    result.innerHTML = json.message;
+                }
+            })
+            .catch(error => {
+                console.log(error);
+                result.style.color = "red";
+                result.innerHTML = "Something went wrong. Please try again later.";
+            })
+            .then(function() {
+                // Re-enable button after processing is complete
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Send Message";
+                setTimeout(() => {
+                    result.style.display = "none";
+                }, 6000); // Fades out success message after 6 seconds
+            });
+    });
     </script>
 </body>
 </html>
